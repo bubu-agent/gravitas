@@ -19,42 +19,42 @@
   function genLevel(level, seed) {
     var rnd = mulberry32((seed || 12345) + level * 7919);
     var planets = [];
-    var nP = Math.min(2 + Math.floor(level / 2), 6);
+    var nP = Math.min(3 + Math.floor(level / 2), 7);
     var pGuard = 0;
-    while (planets.length < nP && pGuard++ < 300) {
+    while (planets.length < nP && pGuard++ < 600) {
       var cand = {
-        x: 400 + rnd() * 760, y: 120 + rnd() * 480,
-        r: 26 + rnd() * 34,
+        x: 370 + rnd() * 800, y: 105 + rnd() * 510,
+        r: 24 + rnd() * 32,
         mass: 9000 + rnd() * 16000,
         hue: Math.floor(rnd() * 360),
         void: level >= 3 && rnd() < 0.22 // void planet: touching = comet lost, stronger pull
       };
       var pOk = planets.every(function (o) {
-        var dx = cand.x - o.x, dy = cand.y - o.y, need = cand.r + o.r + 90;
+        var dx = cand.x - o.x, dy = cand.y - o.y, need = cand.r + o.r + 68;
         return dx * dx + dy * dy > need * need;
       });
       if (pOk) planets.push(cand);
     }
     var stars = [];
-    var nS = 6 + level * 2;
+    var nS = 10 + level * 3;
     var guard = 0;
-    while (stars.length < nS && guard++ < 400) {
-      var sx = 300 + rnd() * 900, sy = 80 + rnd() * 560, okPos = true;
+    while (stars.length < nS && guard++ < 1200) {
+      var sx = 270 + rnd() * 950, sy = 70 + rnd() * 580, okPos = true;
       for (var q = 0; q < planets.length; q++) {
         var pp = planets[q], ddx = sx - pp.x, ddy = sy - pp.y;
         if (ddx * ddx + ddy * ddy < (pp.r + 46) * (pp.r + 46)) okPos = false;
       }
       for (var w = 0; w < stars.length; w++) {
         var ex = sx - stars[w].x, ey = sy - stars[w].y;
-        if (ex * ex + ey * ey < 70 * 70) okPos = false;
+        if (ex * ex + ey * ey < 56 * 56) okPos = false;
       }
       if (okPos) stars.push({ x: sx, y: sy, r: 13, taken: false, value: 100,
-        golden: stars.length === nS - 1 && level >= 2 }); // last star = golden bonus
+        golden: level >= 2 && (stars.length === nS - 1 || stars.length === Math.floor(nS / 2)) }); // two golden bonuses
     }
     return {
       level: level, planets: planets, stars: stars,
       launcher: { x: 110, y: H / 2 },
-      comets: 5 + Math.min(level, 4),
+      comets: 6 + Math.min(level, 5),
       target: Math.ceil(stars.length * 0.6), // stars needed to clear
       name: LEVEL_NAMES[Math.min(level - 1, LEVEL_NAMES.length - 1)]
     };

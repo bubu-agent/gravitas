@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('ok -', m); };
 // deterministic levels
 const a = L.genLevel(1), b = L.genLevel(1);
 ok(JSON.stringify(a) === JSON.stringify(b), 'level gen deterministic');
-ok(a.planets.length >= 2 && a.stars.length === 8, 'level1 has planets+stars');
+ok(a.planets.length >= 2 && a.stars.length === 13, 'level1 has planets+stars');
 ok(a.target <= a.stars.length && a.comets >= 5, 'target reachable, comets given');
 ok(L.genLevel(5).planets.length >= a.planets.length, 'difficulty scales');
 
