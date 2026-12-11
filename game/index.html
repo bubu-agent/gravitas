@@ -11,10 +11,10 @@
   box-shadow:0 0 90px rgba(80,70,255,.35),0 0 0 1px rgba(140,150,255,.15);cursor:crosshair;border-radius:6px}
 </style></head><body>
 <div id="wrap"><canvas id="cv" width="1280" height="720"></canvas></div>
-<script src="logic.js?v=1801"></script>
+<script src="logic.js?v=1901"></script>
 <script>
 'use strict';
-const VERSION='v1.8 · TENANG';
+const VERSION='v1.9 · CALM';
 const L=window.GravitasLogic, cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const W=L.W,H=L.H;
 let state='menu', level=1, score=0, best=+(localStorage.getItem('gravitasBest')||0);
@@ -560,9 +560,9 @@ function draw(t){
   if(state==='over')drawOver(t);}}
 
 // ---------- greeting UFO: alien waves hello every 10 seconds ----------
-const GREETINGS=['Halo, manusia! 👋','Salam dari galaksi! ✨','Bintangmu keren! ⭐',
- 'Jangan nabrak planet ya! 🪐','Halo Dham! 👋','Kometmu melesat! ☄️',
- 'Kami menonton dari jauh! 👀','Semangat, kapten! 🚀'];
+const GREETINGS=['Hello, human! 👋','Greetings from the galaxy! ✨','Nice stars! ⭐',
+ "Don't crash into planets! 🪐",'Hello, Dham! 👋','Your comet is flying! ☄️',
+ 'We are watching from afar! 👀','Good luck, captain! 🚀'];
 function drawGreetingUFO(t){
  const PERIOD=10000,DUR=4800,START=900;
  if(t<START)return;
