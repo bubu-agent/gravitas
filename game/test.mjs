@@ -6,9 +6,25 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('ok -', m); };
 // deterministic levels
 const a = L.genLevel(1), b = L.genLevel(1);
 ok(JSON.stringify(a) === JSON.stringify(b), 'level gen deterministic');
-ok(a.planets.length >= 2 && a.stars.length === 13, 'level1 has planets+stars');
-ok(a.target <= a.stars.length && a.comets >= 5, 'target reachable, comets given');
+ok(a.planets.length === 2 && a.stars.length === 6, 'level1 easy: 2 planets, only 6 stars');
+ok(a.target === 3 && a.comets === 5, 'level1 target 3 of 6 stars, 5 comets');
 ok(L.genLevel(5).planets.length >= a.planets.length, 'difficulty scales');
+// clear level ladder: more stars + more planets + higher target every level
+let prev = null;
+for (let lv = 1; lv <= 10; lv++) {
+  const g = L.genLevel(lv), cfg = L.levelConfig(lv);
+  ok(g.stars.length === 6 + (lv - 1) * 3, 'lv' + lv + ' stars = ' + g.stars.length);
+  ok(g.planets.length === cfg.planets && g.target === cfg.target && g.comets === cfg.comets,
+     'lv' + lv + ' matches levelConfig (planets/target/comets)');
+  if (prev) ok(g.stars.length > prev.stars.length && g.target > prev.target &&
+               g.planets.length >= prev.planets.length,
+               'lv' + lv + ' harder than lv' + (lv - 1));
+  prev = g;
+}
+ok(L.genLevel(10).stars.length === 33 && L.genLevel(10).planets.length === 7,
+   'level10: 33 stars, 7 planets');
+ok(L.genLevel(1).stars.every(s => !s.golden) && L.genLevel(2).stars.filter(s => s.golden).length === 1 &&
+   L.genLevel(5).stars.filter(s => s.golden).length === 2, 'golden stars: 0 / 1 / 2 by level');
 
 // gravity pulls toward planet, capped
 const g = L.gravityAt(0, 360, [{ x: 400, y: 360, r: 30, mass: 20000 }]);

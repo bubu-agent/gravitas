@@ -11,10 +11,10 @@
   box-shadow:0 0 90px rgba(80,70,255,.35),0 0 0 1px rgba(140,150,255,.15);cursor:crosshair;border-radius:6px}
 </style></head><body>
 <div id="wrap"><canvas id="cv" width="1280" height="720"></canvas></div>
-<script src="logic.js?v=2001"></script>
+<script src="logic.js?v=2101"></script>
 <script>
 'use strict';
-const VERSION='v2.0 · MUSIC';
+const VERSION='v2.1 · LEVELS';
 const L=window.GravitasLogic, cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const W=L.W,H=L.H;
 let state='menu', level=1, score=0, best=+(localStorage.getItem('gravitasBest')||0);
@@ -161,7 +161,8 @@ function startMusic(){if(musicTimer||!audio())return;
 // ---------- game flow ----------
 function startLevel(){lv=L.genLevel(level);cometsLeft=lv.comets+(upgrades.comet||0);
  collected=0;comet=null;combo=0;shieldLeft=upgrades.shield||0;state='play';paused=false;
- msg='LEVEL '+level+' · '+lv.name.toUpperCase()+' — collect '+lv.target+' of '+lv.stars.length+' stars';msgT=210;}
+ msg='LEVEL '+level+' · '+lv.difficulty+' — collect ★ '+lv.target+' of '+lv.stars.length+
+  ' stars · '+lv.planets.length+' planets';msgT=240;}
 function newGame(){level=1;score=0;upgrades={};bestCombo=0;totalStarsRun=0;tutorialStep=0;startLevel();startMusic();}
 function burst(x,y,hue,n=18,pow=3.4){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=Math.random()*pow+.6;
  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:42+Math.random()*36,hue,r:Math.random()*3.4+1,
@@ -345,16 +346,20 @@ function drawAim(t){const lp=lv.launcher,{dx,dy,d,power}=aimPower();
  text('POWER',lp.x,lp.y-86,11,'#bae6fd');}
 function drawHUD(t){
  pill(20,18,196,46);text('SCORE',42,32,12,'#93c5fd','left');text(''+score,42,52,23,'#fff','left');
- pill(W/2-150,18,300,46);text('LEVEL '+level+' · '+(lv?lv.name:''),W/2,41,19,'#c7d2fe');
+ pill(W/2-170,18,340,46);
+ text('LEVEL '+level+' · '+(lv?lv.name+' · '+lv.difficulty:''),W/2,41,19,'#c7d2fe');
  pill(W-286,18,266,46);
  text('★ '+collected+'/'+(lv?lv.target:0)+'   ☄ '+cometsLeft+(shieldLeft?'   🛡'+shieldLeft:''),W-153,41,21,'#fde68a');
- // star progress
- if(lv){const w=300;ctx.fillStyle='rgba(255,255,255,.12)';
+ // star progress: bar + explicit "collected / target of total stars" label
+ if(lv){const w=340;ctx.fillStyle='rgba(255,255,255,.12)';
   ctx.beginPath();ctx.roundRect(W/2-w/2,72,w,7,4);ctx.fill();
   ctx.fillStyle='#facc15';ctx.beginPath();
-  ctx.roundRect(W/2-w/2,72,w*Math.min(1,collected/lv.target),7,4);ctx.fill();}
- if(combo>1&&comet){pill(W/2-84,92,168,40);text('COMBO ×'+combo,W/2,112,22,'#fdba74');}
- if(msgT>0){ctx.globalAlpha=Math.min(1,msgT/40);text(msg,W/2,combo>1&&comet?158:104,24,'#fef9c3');ctx.globalAlpha=1;}
+  ctx.roundRect(W/2-w/2,72,w*Math.min(1,collected/lv.target),7,4);ctx.fill();
+  pill(W/2-170,86,340,26);
+  text('★ '+collected+' / '+lv.target+' to clear · '+lv.stars.length+' stars in this level',
+   W/2,99,15,'#fde68a');}
+ if(combo>1&&comet){pill(W/2-84,122,168,40);text('COMBO ×'+combo,W/2,142,22,'#fdba74');}
+ if(msgT>0){ctx.globalAlpha=Math.min(1,msgT/40);text(msg,W/2,combo>1&&comet?186:140,24,'#fef9c3');ctx.globalAlpha=1;}
  text(muted?'🔇 M':'🔊 M',W-34,H-24,15,'rgba(203,213,225,.75)');
  if(state==='play')text('aim mouse / drag · click or release to launch · P pause · R restart',W/2,H-22,14,'rgba(203,213,225,.6)','center',false);
  if(paused){ctx.fillStyle='rgba(3,5,18,.66)';ctx.fillRect(0,0,W,H);
@@ -388,6 +393,10 @@ function drawMenu(t){
  cards.forEach((c,i)=>{const x=cx-360+i*360,y=452;
   pill(x-160,y-72,320,144);text(c[0],x,y-38,34);text(c[1],x,y+2,19,'#fde68a');
   c[2].split('\n').forEach((ln,j)=>text(ln,x,y+32+j*22,16,'#cbd5e1','center',false));});
+ // level ladder preview: stars grow every level
+ pill(cx-330,536,660,34);
+ text('LEVEL 1 · 6★ EASY   →   LEVEL 5 · 18★   →   LEVEL 10 · 33★ EXTREME',
+  cx,553,17,'#fde68a');
  const pulse=1+Math.sin(t/320)*.035;ctx.save();ctx.translate(cx,612);ctx.scale(pulse,pulse);
  const bg=ctx.createLinearGradient(-190,0,190,0);bg.addColorStop(0,'#f59e0b');bg.addColorStop(1,'#f97316');
  ctx.fillStyle=bg;ctx.shadowColor='rgba(249,115,22,.65)';ctx.shadowBlur=30;
@@ -395,8 +404,11 @@ function drawMenu(t){
  text('▶  PLAY',0,2,32,'#1c0a00');ctx.restore();
  if(best)text('Best score: '+best,cx,676,17,'#94a3b8','center',false);}
 function drawUpgrade(t){ctx.fillStyle='rgba(3,5,18,.8)';ctx.fillRect(0,0,W,H);
- text('LEVEL '+level+' CLEAR! 🎉',W/2,150,54,'#fde68a');
- text('Choose one upgrade',W/2,206,23,'#cbd5e1','center',false);
+ text('LEVEL '+level+' CLEAR! 🎉',W/2,140,54,'#fde68a');
+ const nxt=L.levelConfig(level+1);
+ text('Next: LEVEL '+(level+1)+' · '+nxt.difficulty+' — '+nxt.stars+' stars, collect ★ '+
+  nxt.target+', '+nxt.planets+' planets',W/2,188,21,'#a5f3fc');
+ text('Choose one upgrade',W/2,224,23,'#cbd5e1','center',false);
  upgradeChoices.forEach((u,i)=>{const x=255+i*385,y=420,lift=hoverCard===i?-12:0;
   ctx.save();ctx.translate(0,lift);
   const g=ctx.createLinearGradient(x,290,x,550);
@@ -734,7 +746,10 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();audio();startM
  if(k==='m'){muted=!muted;if(master)master.gain.value=muted?0:.9;}
  if(k===' '&&(state==='menu'||state==='over')){audio();newGame();}
  if(k===' '&&state==='play'&&!comet)launch();});
-if(new URLSearchParams(location.search).has('play')){newGame();}
+const _params=new URLSearchParams(location.search);
+if(_params.has('play')){newGame();
+ const _lv=parseInt(_params.get('level'),10);
+ if(_lv>1&&_lv<=99){level=_lv;startLevel();}}
 function frame(t){if(!paused)update();draw(t||0);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 </script></body></html>
