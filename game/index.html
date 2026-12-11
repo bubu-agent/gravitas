@@ -11,10 +11,10 @@
   box-shadow:0 0 90px rgba(80,70,255,.35),0 0 0 1px rgba(140,150,255,.15);cursor:crosshair;border-radius:6px}
 </style></head><body>
 <div id="wrap"><canvas id="cv" width="1280" height="720"></canvas></div>
-<script src="logic.js?v=1901"></script>
+<script src="logic.js?v=2001"></script>
 <script>
 'use strict';
-const VERSION='v1.9 · CALM';
+const VERSION='v2.0 · MUSIC';
 const L=window.GravitasLogic, cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const W=L.W,H=L.H;
 let state='menu', level=1, score=0, best=+(localStorage.getItem('gravitasBest')||0);
@@ -109,11 +109,55 @@ function noiseBurst(d=.3,v=.2){if(muted||!audio())return;
  const src=AC.createBufferSource();src.buffer=buf;
  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
  const g=AC.createGain();g.gain.value=v;src.connect(f).connect(g).connect(master);src.start();}
-const CHORDS=[[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7],[164.8,196,246.9]];
-let chordI=0;
-function startMusic(){if(musicTimer)return;const play=()=>{if(!muted&&audio()){
- CHORDS[chordI%4].forEach(f=>tone(f,3.8,'triangle',.028));tone(CHORDS[chordI%4][0]/2,3.8,'sine',.035);chordI++;}};
- play();musicTimer=setInterval(play,3600);}
+// Energetic synth loop, 100% WebAudio (no external files): four-on-the-floor
+// kick, snare, hats, bouncing bass, offbeat chord stabs and a cheerful lead
+// over C - G - Am - F at 132 BPM. Scheduled with a lookahead timer so the
+// beat stays tight; everything runs through musicBus -> master, so the M
+// mute key silences music and SFX together.
+let musicBus=null,noiseBuf=null,musicStep=0,nextStepTime=0;
+const BPM=132,STEP_DUR=60/BPM/4; // one 16th note
+const mf=m=>440*Math.pow(2,(m-69)/12); // midi -> Hz
+const BARS=[{root:48,minor:false},{root:43,minor:false},
+ {root:45,minor:true},{root:41,minor:false}]; // C G Am F
+const BASS=[0,-1,0,-1,12,-1,0,-1,0,-1,0,-1,12,-1,7,-1]; // offsets, -1 = rest
+const LEAD=[76,-1,79,-1,81,-1,79,76,74,-1,76,-1,79,-1,-1,-1,
+ 74,-1,79,-1,83,-1,79,74,76,-1,74,-1,71,-1,-1,-1,
+ 76,-1,81,-1,84,-1,81,76,79,-1,76,-1,72,-1,-1,-1,
+ 77,-1,81,-1,84,-1,81,77,79,-1,76,-1,74,-1,72,-1];
+function noteAt(f,t,d,type,v,slideTo){const o=AC.createOscillator(),g=AC.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);
+ if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);
+ g.gain.exponentialRampToValueAtTime(.0008,t+d);
+ o.connect(g).connect(musicBus);o.start(t);o.stop(t+d+.03);}
+function drumNoise(t,d,v,filterType,freq){const src=AC.createBufferSource();src.buffer=noiseBuf;
+ const f=AC.createBiquadFilter();f.type=filterType;f.frequency.value=freq;
+ const g=AC.createGain();g.gain.setValueAtTime(v,t);
+ g.gain.exponentialRampToValueAtTime(.0008,t+d);
+ src.connect(f).connect(g).connect(musicBus);src.start(t);src.stop(t+d+.03);}
+function scheduleStep(step,t){const bar=BARS[Math.floor(step/16)%4],s=step%16;
+ if(s%4===0)noteAt(150,t,.16,'sine',.30,46); // kick
+ if(s===4||s===12){drumNoise(t,.13,.10,'bandpass',1900); // snare
+  noteAt(196,t,.08,'triangle',.05);}
+ if(s%2===0)drumNoise(t,s===14?.16:.035,s%4===2?.045:.026,'highpass',7200); // hats
+ const b=BASS[s];
+ if(b>=0)noteAt(mf(bar.root+b),t,STEP_DUR*1.7,'triangle',.13); // bouncing bass
+ if(s%4===2)[0,bar.minor?3:4,7].forEach(iv=> // offbeat chord stab
+  noteAt(mf(bar.root+24+iv),t,.13,'square',.020));
+ const lead=LEAD[step%64];
+ if(lead>0){noteAt(mf(lead),t,STEP_DUR*1.9,'square',.042); // cheerful lead
+  noteAt(mf(lead)*2,t,STEP_DUR*1.4,'sine',.016);}}
+function startMusic(){if(musicTimer||!audio())return;
+ if(!musicBus){musicBus=AC.createGain();musicBus.gain.value=.85;musicBus.connect(master);
+  noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
+  const ch=noiseBuf.getChannelData(0);
+  for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;}
+ musicStep=0;nextStepTime=AC.currentTime+.08;
+ const tick=()=>{if(!AC)return;
+  if(nextStepTime<AC.currentTime-.25)nextStepTime=AC.currentTime+.05; // tab was asleep
+  while(nextStepTime<AC.currentTime+.14){
+   scheduleStep(musicStep,nextStepTime);musicStep++;nextStepTime+=STEP_DUR;}};
+ tick();musicTimer=setInterval(tick,27);}
 // ---------- game flow ----------
 function startLevel(){lv=L.genLevel(level);cometsLeft=lv.comets+(upgrades.comet||0);
  collected=0;comet=null;combo=0;shieldLeft=upgrades.shield||0;state='play';paused=false;
@@ -674,7 +718,7 @@ function cardAt(p){if(state!=='upgrade')return-1;
   if(p.x>x-168&&p.x<x+168&&p.y>290&&p.y<550)return i;}return -1;}
 cv.addEventListener('pointermove',e=>{mouse=pos(e);hoverCard=cardAt(mouse);
  if(state==='play'&&tutorialStep===0)tutorialStep=1;});
-cv.addEventListener('pointerdown',e=>{mouse=pos(e);audio();
+cv.addEventListener('pointerdown',e=>{mouse=pos(e);audio();startMusic();
  if(state==='menu'||state==='over'){newGame();return;}
  if(state==='upgrade'){const i=cardAt(mouse);if(i>=0)pickUpgrade(i);return;}
  if(state==='play'&&!comet)aiming=true;});
@@ -683,7 +727,7 @@ cv.addEventListener('pointerup',e=>{mouse=pos(e);
 function pickUpgrade(i){const u=upgradeChoices[i];if(!u)return;
  upgrades=L.applyUpgrade({upgrades},u.id).upgrades;level++;
  tone(990,.25,'triangle',.12,220);startLevel();}
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();audio();startMusic();
  if(state==='upgrade'&&['1','2','3'].includes(k))pickUpgrade(+k-1);
  if(k==='r'&&state==='play'&&!comet)startLevel();
  if(k==='p'||k==='escape'){if(state==='play')paused=!paused;}
